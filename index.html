@@ -1,0 +1,1463 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calendrier Vaccinal</title>
+  <style>
+    :root {
+      --bg: #F0F4F8;
+      --white: #FFFFFF;
+      --border: #D5DDE8;
+      --bleu: #0B5CAB;
+      --bleu-light: #E8F0FB;
+      --vert: #1E7A46;
+      --vert-light: #E6F4EC;
+      --rouge: #C0350D;
+      --rouge-light: #FDECEA;
+      --orange: #D4720A;
+      --orange-light: #FEF3E6;
+      --gris: #5A6880;
+      --gris-light: #F5F7FA;
+      --text: #1A2535;
+      --radius: 12px;
+      --shadow: 0 2px 8px rgba(11,92,171,0.08);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; padding: 16px; font-size: 15px; }
+    .container { max-width: 900px; margin: 0 auto; }
+
+    header { background: var(--bleu); color: white; border-radius: 16px; padding: 22px 26px; margin-bottom: 16px; display: flex; align-items: center; gap: 16px; }
+    header .logo { font-size: 36px; background: rgba(255,255,255,0.15); border-radius: 12px; width: 54px; height: 54px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    header h1 { font-size: 20px; font-weight: 700; margin-bottom: 3px; }
+    header p { font-size: 13px; opacity: 0.8; }
+
+    .tabs { display: flex; gap: 5px; background: var(--white); border: 1px solid var(--border); border-radius: 12px; padding: 5px; margin-bottom: 14px; box-shadow: var(--shadow); }
+    .tab { flex: 1; padding: 10px; border-radius: 8px; border: none; font-size: 14px; font-weight: 600; cursor: pointer; background: transparent; color: var(--gris); transition: all 0.15s; font-family: inherit; }
+    .tab.active { background: var(--bleu); color: white; }
+
+    .card { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; margin-bottom: 14px; box-shadow: var(--shadow); }
+    .card-title { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.7px; color: var(--bleu); margin-bottom: 14px; display: flex; align-items: center; gap: 7px; }
+    .card-title::before { content: ''; display: block; width: 3px; height: 14px; background: var(--bleu); border-radius: 2px; }
+
+    .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
+    .field label { font-size: 11px; color: var(--gris); font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+    input[type="date"], select { background: var(--gris-light); border: 1.5px solid var(--border); border-radius: 8px; color: var(--text); font-size: 15px; padding: 10px 12px; width: 100%; outline: none; transition: border-color 0.2s; font-family: inherit; }
+    input[type="date"]:focus, select:focus { border-color: var(--bleu); background: white; }
+
+    .age-pill { display: inline-flex; align-items: center; background: var(--bleu-light); border: 1.5px solid var(--bleu); color: var(--bleu); border-radius: 20px; padding: 6px 14px; font-size: 14px; font-weight: 700; white-space: nowrap; }
+
+    .radio-group { display: flex; flex-direction: column; gap: 7px; }
+    .radio-item { display: flex; align-items: center; gap: 10px; background: var(--gris-light); border: 1.5px solid var(--border); border-radius: 10px; padding: 11px 13px; cursor: pointer; transition: all 0.15s; }
+    .radio-item:hover, .radio-item.selected { border-color: var(--bleu); background: var(--bleu-light); }
+    .radio-item input[type="radio"] { display: none; }
+    .radio-dot { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--border); flex-shrink: 0; display: flex; align-items: center; justify-content: center; background: white; transition: all 0.15s; }
+    .radio-item.selected .radio-dot { border-color: var(--bleu); background: var(--bleu); }
+    .radio-item.selected .radio-dot::after { content: ''; display: block; width: 6px; height: 6px; background: white; border-radius: 50%; }
+    .radio-text strong { display: block; font-size: 14px; }
+    .radio-text span { font-size: 12px; color: var(--gris); }
+
+    .toggle-row { display: flex; align-items: center; gap: 11px; cursor: pointer; padding: 11px 13px; background: var(--gris-light); border-radius: 10px; border: 1.5px solid var(--border); margin-bottom: 8px; user-select: none; }
+    .toggle-row:hover { border-color: var(--bleu); }
+    .sw { position: relative; width: 36px; height: 20px; background: var(--border); border-radius: 10px; transition: background 0.2s; flex-shrink: 0; }
+    .sw.on { background: var(--vert); }
+    .sw-knob { position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; background: white; border-radius: 50%; transition: left 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.15); }
+    .sw.on .sw-knob { left: 19px; }
+    .toggle-label strong { display: block; font-size: 14px; }
+    .toggle-label span { font-size: 12px; color: var(--gris); }
+
+    .btn { padding: 11px 22px; border-radius: 10px; border: none; font-size: 14px; font-weight: 700; cursor: pointer; transition: all 0.15s; font-family: inherit; }
+    .btn-primary { background: var(--bleu); color: white; }
+    .btn-primary:hover { background: #094d90; }
+    .btn-secondary { background: var(--gris-light); color: var(--gris); border: 1.5px solid var(--border); }
+    .btn-secondary:hover { border-color: var(--bleu); color: var(--bleu); }
+    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn-back { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--bleu); cursor: pointer; margin-bottom: 14px; padding: 6px 0; border: none; background: none; font-weight: 600; font-family: inherit; }
+    .btn-back:hover { opacity: 0.75; }
+
+    /* ══ PAR VACCIN ══ */
+    .vacc-search { width: 100%; background: var(--gris-light); border: 1.5px solid var(--border); border-radius: 8px; color: var(--text); font-size: 14px; padding: 10px 13px; outline: none; margin-bottom: 14px; font-family: inherit; }
+    .vacc-search:focus { border-color: var(--bleu); background: white; }
+    .vacc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 9px; }
+    .vacc-card { background: var(--gris-light); border: 1.5px solid var(--border); border-radius: 12px; padding: 14px 12px; cursor: pointer; text-align: center; transition: all 0.18s; }
+    .vacc-card:hover { border-color: var(--bleu); background: var(--bleu-light); transform: translateY(-2px); box-shadow: var(--shadow); }
+    .vacc-icon { font-size: 26px; margin-bottom: 7px; }
+    .vacc-name { font-size: 13px; font-weight: 700; }
+    .vacc-sub { font-size: 11px; color: var(--gris); margin-top: 3px; }
+    .vacc-brand { font-size: 11px; font-weight: 700; color: var(--bleu); margin-top: 4px; background: var(--bleu-light); border-radius: 4px; padding: 2px 6px; }
+
+    .result-box { border-radius: 12px; padding: 18px 20px; border: 1.5px solid transparent; }
+    .result-box.urgent { background: var(--rouge-light); border-color: #F5B8AA; }
+    .result-box.warn   { background: var(--orange-light); border-color: #F8D8A8; }
+    .result-box.ok     { background: var(--vert-light); border-color: #A8D8BC; }
+    .result-box.info   { background: var(--bleu-light); border-color: #A8C4E8; }
+    .result-badge { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.7px; margin-bottom: 8px; padding: 3px 10px; border-radius: 20px; }
+    .result-badge.urgent { background: var(--rouge); color: white; }
+    .result-badge.warn   { background: var(--orange); color: white; }
+    .result-badge.ok     { background: var(--vert); color: white; }
+    .result-badge.info   { background: var(--bleu); color: white; }
+    .result-title { font-size: 17px; font-weight: 700; margin-bottom: 5px; }
+    .result-detail { font-size: 13px; color: var(--gris); line-height: 1.6; }
+    .next-appt-single { margin-top: 10px; display: inline-flex; align-items: center; gap: 6px; background: var(--vert); color: white; font-size: 13px; font-weight: 700; padding: 6px 14px; border-radius: 20px; }
+    .cat-block { margin-top: 12px; background: white; border-radius: 8px; padding: 12px 14px; border: 1px solid rgba(0,0,0,0.07); }
+    .cat-block .cat-title { font-size: 11px; font-weight: 800; color: var(--bleu); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 8px; }
+    .cat-block ul { padding-left: 16px; }
+    .cat-block li { font-size: 13px; line-height: 1.75; }
+    .cat-block li::marker { color: var(--bleu); }
+
+    /* ══ VUE COMPLÈTE — SAISIE LIBRE ══ */
+    .entry-hint { font-size: 13px; color: var(--gris); margin-bottom: 14px; line-height: 1.5; }
+    .entry-hint strong { color: var(--bleu); }
+
+    .entry-row {
+      display: flex; gap: 8px; align-items: flex-start; flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .entry-search-wrap { position: relative; flex: 1; min-width: 220px; }
+    .entry-text-input {
+      width: 100%; background: var(--gris-light); border: 1.5px solid var(--border);
+      border-radius: 8px; color: var(--text); font-size: 14px;
+      padding: 11px 13px; outline: none; font-family: inherit; transition: border-color 0.2s;
+    }
+    .entry-text-input:focus { border-color: var(--bleu); background: white; }
+
+    .suggestions {
+      position: absolute; top: calc(100% + 4px); left: 0; right: 0;
+      background: white; border: 1.5px solid var(--bleu); border-radius: 10px;
+      box-shadow: 0 6px 20px rgba(11,92,171,0.15); z-index: 100;
+      max-height: 240px; overflow-y: auto;
+      display: none;
+    }
+    .suggestions.open { display: block; }
+    .suggestion-item {
+      padding: 10px 13px; cursor: pointer; display: flex; align-items: center; gap: 10px;
+      transition: background 0.1s; border-bottom: 1px solid var(--border);
+    }
+    .suggestion-item:last-child { border-bottom: none; }
+    .suggestion-item:hover, .suggestion-item.highlighted { background: var(--bleu-light); }
+    .sug-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .sug-label { font-size: 14px; font-weight: 600; }
+    .sug-brands { font-size: 11px; color: var(--gris); }
+
+    .entry-date-input {
+      background: var(--gris-light); border: 1.5px solid var(--border); border-radius: 8px;
+      color: var(--text); font-size: 14px; padding: 11px 10px; outline: none;
+      font-family: inherit; transition: border-color 0.2s; width: 160px; flex-shrink: 0;
+    }
+    .entry-date-input:focus { border-color: var(--bleu); background: white; }
+
+    .btn-add {
+      background: var(--bleu); color: white; border: none; border-radius: 8px;
+      font-size: 14px; font-weight: 700; padding: 11px 16px; cursor: pointer;
+      font-family: inherit; white-space: nowrap; flex-shrink: 0; transition: background 0.15s;
+    }
+    .btn-add:hover { background: #094d90; }
+
+    /* Liste des vaccins saisis */
+    .entries-list { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+    .entry-item {
+      display: flex; align-items: center; gap: 0;
+      border-radius: 10px; overflow: hidden;
+      border: 1.5px solid #A8D8BC; background: var(--vert-light);
+    }
+    .entry-item-bar { width: 4px; flex-shrink: 0; }
+    .entry-item-icon {
+      width: 34px; display: flex; align-items: center; justify-content: center;
+      background: var(--vert); color: white; font-size: 14px; font-weight: 800;
+      align-self: stretch;
+    }
+    .entry-item-body { flex: 1; padding: 9px 12px; }
+    .entry-item-name { font-size: 13px; font-weight: 700; color: var(--vert); }
+    .entry-item-dose { font-size: 11px; color: var(--gris); margin-top: 1px; }
+    .entry-next { font-size: 11px; font-weight: 600; color: var(--bleu); margin-top: 3px; }
+    .entry-item-date {
+      font-size: 12px; font-weight: 700; color: var(--vert);
+      padding: 0 12px; white-space: nowrap; flex-shrink: 0;
+    }
+    .entry-remove {
+      background: none; border: none; color: #aaa; font-size: 16px; padding: 10px 12px;
+      cursor: pointer; line-height: 1; transition: color 0.15s;
+    }
+    .entry-remove:hover { color: var(--rouge); }
+
+    .entries-empty {
+      text-align: center; padding: 24px; color: var(--gris);
+      font-size: 13px; background: var(--gris-light); border-radius: 10px;
+      border: 1.5px dashed var(--border);
+    }
+
+    /* Résultats */
+    .summary-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .chip { display: inline-flex; align-items: center; gap: 5px; padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 700; }
+    .chip-red    { background: var(--rouge-light); color: var(--rouge); border: 1px solid #F5B8AA; }
+    .chip-orange { background: var(--orange-light); color: var(--orange); border: 1px solid #F8D8A8; }
+    .chip-green  { background: var(--vert-light); color: var(--vert); border: 1px solid #A8D8BC; }
+
+    .section-title { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.7px; margin: 16px 0 8px; display: flex; align-items: center; gap: 8px; }
+    .section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+    .t-red { color: var(--rouge); } .t-orange { color: var(--orange); } .t-green { color: var(--vert); }
+
+    .res-row { display: flex; align-items: stretch; border-radius: 10px; margin-bottom: 6px; overflow: hidden; border: 1.5px solid; }
+    .res-row.urgent { border-color: #F5B8AA; }
+    .res-row.warn   { border-color: #F8D8A8; }
+    .res-row.ok     { border-color: #A8D8BC; }
+    .res-row-icon { width: 34px; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; flex-shrink: 0; }
+    .res-row.urgent .res-row-icon { background: var(--rouge); color: white; }
+    .res-row.warn   .res-row-icon { background: var(--orange); color: white; }
+    .res-row.ok     .res-row-icon { background: var(--vert); color: white; }
+    .res-row-body { padding: 10px 13px; flex: 1; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px; background: white; }
+    .res-row-body strong { font-size: 13px; font-weight: 700; }
+    .res-row.urgent .res-row-body strong { color: var(--rouge); }
+    .res-row.warn   .res-row-body strong { color: var(--orange); }
+    .res-row.ok     .res-row-body strong { color: var(--vert); }
+    .res-row-body span { font-size: 12px; color: var(--gris); }
+    .res-next { font-size: 12px; font-weight: 700; color: var(--bleu); white-space: nowrap; background: var(--bleu-light); border-radius: 5px; padding: 3px 8px; }
+    .res-next.late { color: var(--rouge); background: var(--rouge-light); }
+
+    .legal { text-align: center; font-size: 11px; color: var(--gris); padding: 14px 0 6px; line-height: 1.6; }
+    .hidden { display: none !important; }
+
+    @media (max-width: 600px) {
+      header { flex-direction: column; text-align: center; padding: 16px; }
+      header .logo { margin: 0 auto; }
+      .vacc-grid { grid-template-columns: repeat(3, 1fr); }
+      .entry-date-input { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="logo">💉</div>
+    <div>
+      <h1>Calendrier Vaccinal</h1>
+      <p>Saisir les vaccins reçus — calcul automatique du bilan et du prochain rendez-vous</p>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('single')">Par vaccin</button>
+    <button class="tab" onclick="switchTab('global')">Vue complète</button>
+  </div>
+
+  <!-- ══════════════ PAR VACCIN ══════════════ -->
+  <div id="tab-single">
+    <div id="step-choose">
+      <div class="card">
+        <div class="card-title">Choisir un vaccin</div>
+        <input class="vacc-search" type="text" placeholder="Rechercher un vaccin..." oninput="filterVaccines(this.value)" id="vaccSearch" />
+        <div class="vacc-grid" id="vaccGrid"></div>
+      </div>
+    </div>
+    <div id="step-form" class="hidden">
+      <button class="btn-back" onclick="backToChoose()">← Changer de vaccin</button>
+      <div class="card" id="formCard"></div>
+      <div class="card" style="padding:13px 18px;">
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="calculateSingle()">Calculer la CAT</button>
+          <button class="btn btn-secondary" onclick="resetSingle()">Réinitialiser</button>
+        </div>
+      </div>
+      <div id="single-result" class="hidden"></div>
+    </div>
+  </div>
+
+  <!-- ══════════════ VUE COMPLÈTE ══════════════ -->
+  <div id="tab-global" class="hidden">
+
+    <!-- Patient -->
+    <div class="card">
+      <div class="card-title">Patient</div>
+      <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;">
+        <div class="field" style="flex:1;min-width:180px;margin-bottom:0;">
+          <label>Date de naissance</label>
+          <input type="date" id="g-dob" oninput="updateGlobalAge()" />
+        </div>
+        <div class="age-pill" id="g-age-tag">— ans</div>
+      </div>
+      <div style="margin-top:10px;">
+        <div class="toggle-row" onclick="toggleSW('g-preg')">
+          <div class="sw" id="g-preg"><div class="sw-knob"></div></div>
+          <div class="toggle-label"><strong>Patiente enceinte</strong><span>Recommandations grossesse activées</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Saisie vaccins -->
+    <div class="card">
+      <div class="card-title">Vaccins réalisés</div>
+      <p class="entry-hint">
+        Tapez <strong>le nom du vaccin</strong> tel qu'il apparaît dans le carnet de santé
+        (nom de marque ou nom commun) et ajoutez la <strong>date d'administration</strong>.
+      </p>
+
+      <div class="entry-row">
+        <div class="entry-search-wrap">
+          <input
+            class="entry-text-input" type="text" id="vacc-input"
+            placeholder="Ex : Hexyon, Prevenar, Repevax, Gardasil…"
+            oninput="onVaccInput()" onkeydown="onVaccKey(event)"
+            autocomplete="off" />
+          <div class="suggestions" id="suggestions"></div>
+        </div>
+        <input class="entry-date-input" type="date" id="vacc-date" />
+        <button class="btn-add" onclick="addEntry()">+ Ajouter</button>
+      </div>
+
+      <div id="entries-list" class="entries-list">
+        <div class="entries-empty" id="entries-empty">Aucun vaccin saisi. Commencez par taper un nom ci-dessus.</div>
+      </div>
+    </div>
+
+    <div class="card" style="padding:13px 18px;">
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="calculateGlobal()">Voir le bilan vaccinal</button>
+        <button class="btn btn-secondary" onclick="resetGlobal()">Réinitialiser</button>
+      </div>
+    </div>
+
+    <div id="global-result" class="hidden">
+      <div class="card">
+        <div class="card-title">Bilan vaccinal</div>
+        <div class="summary-chips" id="g-chips"></div>
+        <div id="g-result-content"></div>
+      </div>
+    </div>
+
+  </div><!-- /tab-global -->
+
+  <div class="legal">
+    Calendrier Vaccinal 2024 — Santé Publique France / HAS<br>
+    Ne remplace pas l'avis médical ni la consultation du dossier vaccinal complet.
+  </div>
+
+</div><!-- /container -->
+
+<script>
+// ══════════════════════════════════════════════════════════════
+//  CATALOGUE VACCINS — Vue complète
+//  synonyms : mots-clés déclenchant la suggestion
+//  maxDoses : nombre de doses dans la série
+//  doseLabels : intitulé de chaque dose
+//  minM : âge minimum en mois pour chaque dose
+//  nextDelay : délai minimum (mois) avant dose suivante (null = dernière dose)
+//  nextLabel : libellé du prochain acte
+//  obligatoire : au calendrier obligatoire
+// ══════════════════════════════════════════════════════════════
+
+const CATALOG = [
+  {
+    id:'hex', label:'Hexavalent (DTCaP-Hib-HepB)',
+    brands:'Hexyon · Infanrix Hexa',
+    color:'#0078A8', cat:'Nourrisson',
+    synonyms:['hexyon','infanrix hexa','infanrix-hexa','hexavalent','dtcap hib','dtp hib','hexavalent'],
+    maxDoses:3,
+    doseLabels:['Dose 1 (2 mois)','Dose 2 (4 mois)','Dose 3 rappel (11 mois)'],
+    minM:[2,4,11],
+    nextDelay:[2,7,null],
+    nextLabel:['Hexavalent dose 2','Hexavalent dose 3 (rappel)','Schéma complet'],
+    obligatoire:true,
+  },
+  {
+    id:'pneumo', label:'Pneumocoque conjugué (PCV)',
+    brands:'Prevenar 13 · Prevenar 20 · Vaxneuvance · Synflorix',
+    color:'#0078A8', cat:'Nourrisson / Adulte',
+    synonyms:['prevenar','pneumocoque','pneumo','pcv','vaxneuvance','synflorix','prevnar'],
+    maxDoses:3,
+    doseLabels:['Dose 1 (2 mois)','Dose 2 (4 mois)','Dose 3 rappel (11 mois)'],
+    minM:[2,4,11],
+    nextDelay:[2,7,null],
+    nextLabel:['Pneumocoque dose 2','Pneumocoque dose 3 (rappel)','Schéma complet'],
+    obligatoire:true,
+  },
+  {
+    id:'ppv23', label:'Pneumovax 23 (PPV23)',
+    brands:'Pneumovax 23',
+    color:'#CC2200', cat:'Personne âgée ≥65 ans',
+    synonyms:['pneumovax','ppv23','pneumovax 23','pneumo 23'],
+    maxDoses:1,
+    doseLabels:['Dose unique'],
+    minM:[780],
+    nextDelay:[null],
+    nextLabel:['Schéma complet'],
+    obligatoire:false,
+  },
+  {
+    id:'ror', label:'ROR (Rougeole-Oreillons-Rubéole)',
+    brands:'Priorix · MMRvaxPro',
+    color:'#0078A8', cat:'Nourrisson',
+    synonyms:['ror','mmr','priorix','mmrvaxpro','rougeole','oreillons','rubéole','rubeole','mmrvax'],
+    maxDoses:2,
+    doseLabels:['Dose 1 (12 mois)','Dose 2 (16-18 mois)'],
+    minM:[12,16],
+    nextDelay:[4,null],
+    nextLabel:['ROR dose 2','Schéma complet'],
+    obligatoire:true,
+  },
+  {
+    id:'varicelle', label:'Varicelle',
+    brands:'Varilrix · Varivax',
+    color:'#0078A8', cat:'Nourrisson / Adolescent',
+    synonyms:['varicelle','varilrix','varivax','chickenpox','vzv','varicella'],
+    maxDoses:2,
+    doseLabels:['Dose 1 (12 mois)','Dose 2 (16-18 mois)'],
+    minM:[12,16],
+    nextDelay:[3,null],
+    nextLabel:['Varicelle dose 2','Schéma complet'],
+    obligatoire:false,
+  },
+  {
+    id:'menC', label:'Méningocoque C',
+    brands:'NeisVac-C · Menjugate',
+    color:'#0078A8', cat:'Nourrisson',
+    synonyms:['neisvac','menjugate','méningocoque c','meningocoque c','meningo c','meningite c','méningite c','neisvac-c'],
+    maxDoses:2,
+    doseLabels:['Dose 1 (5 mois)','Dose 2 (12 mois)'],
+    minM:[5,12],
+    nextDelay:[6,null],
+    nextLabel:['Méningocoque C dose 2','Schéma complet'],
+    obligatoire:true,
+  },
+  {
+    id:'menACWY', label:'Méningocoque ACWY',
+    brands:'Nimenrix · Menveo',
+    color:'#8B2F97', cat:'Adolescent 11-14 ans',
+    synonyms:['nimenrix','menveo','menquadfi','méningocoque acwy','meningocoque acwy','acwy','menacwy'],
+    maxDoses:1,
+    doseLabels:['Dose unique'],
+    minM:[120],
+    nextDelay:[null],
+    nextLabel:['Schéma complet'],
+    obligatoire:false,
+  },
+  {
+    id:'menB', label:'Méningocoque B',
+    brands:'Bexsero',
+    color:'#0078A8', cat:'Nourrisson / Risque',
+    synonyms:['bexsero','trumenba','méningocoque b','meningocoque b','meningo b','méningite b'],
+    maxDoses:2,
+    doseLabels:['Dose 1','Dose 2'],
+    minM:[2,3],
+    nextDelay:[1,null],
+    nextLabel:['Méningocoque B dose 2','Schéma complet'],
+    obligatoire:false,
+  },
+  {
+    id:'dtcap6', label:'Rappel DTCaP 6 ans',
+    brands:'InfanrixTetra · Tetravac-acellulaire',
+    color:'#00854B', cat:'Enfant 6 ans',
+    synonyms:['infanrixtetra','infanrix tetra','tetravac','tetravac-acellulaire','rappel 6 ans','dtcap 6'],
+    maxDoses:1,
+    doseLabels:['Rappel (6 ans)'],
+    minM:[60],
+    nextDelay:[null],
+    nextLabel:['Prochain rappel : 11-13 ans'],
+    obligatoire:true,
+  },
+  {
+    id:'dtcap', label:'Rappel dTcaP (avec coqueluche)',
+    brands:'Repevax · Boostrix Tetra',
+    color:'#8B2F97', cat:'Adolescent / Adulte / Grossesse',
+    synonyms:['repevax','boostrix','boostrix tetra','boostrix-tetra','dtcap','dтcap','coqueluche','pertussis','rappel coqueluche','dtca'],
+    maxDoses:1,
+    doseLabels:['Dose'],
+    minM:[120],
+    nextDelay:[null],
+    nextLabel:['Prochain rappel selon calendrier'],
+    obligatoire:true,
+  },
+  {
+    id:'dt', label:'Rappel dT / dTP (sans coqueluche)',
+    brands:'Revaxis · DT Polio Mérieux',
+    color:'#C96A00', cat:'Adulte / Senior',
+    synonyms:['revaxis','dultavax','tetadif','dt polio','tetanos','tétanos','diphtérie','diphterie','rappel dt','dtp','polio rappel'],
+    maxDoses:1,
+    doseLabels:['Rappel'],
+    minM:[276],
+    nextDelay:[120],
+    nextLabel:['Prochain rappel dT (10 ans)'],
+    obligatoire:true,
+  },
+  {
+    id:'hpv', label:'HPV (Gardasil 9)',
+    brands:'Gardasil 9',
+    color:'#8B2F97', cat:'Adolescent 11-19 ans',
+    synonyms:['gardasil','hpv','papillomavirus','papillome','gardasil 9','papillomavirusvaccin','cervarix'],
+    maxDoses:3,
+    doseLabels:['Dose 1','Dose 2','Dose 3 (si schéma ≥15 ans)'],
+    minM:[120,120,168],
+    nextDelay:[6,4,null],
+    nextLabel:['HPV dose 2','HPV dose 3','Schéma complet'],
+    obligatoire:false,
+  },
+  {
+    id:'hepb', label:'Hépatite B',
+    brands:'Engerix B · Genhevac B',
+    color:'#C96A00', cat:'Nourrisson / Adulte à risque',
+    synonyms:['engerix','genhevac','hépatite b','hepatite b','hepb','hbv','hep b'],
+    maxDoses:3,
+    doseLabels:['Dose 1 (M0)','Dose 2 (M1)','Dose 3 (M6)'],
+    minM:[0,1,6],
+    nextDelay:[1,5,null],
+    nextLabel:['Hépatite B dose 2','Hépatite B dose 3','Schéma complet'],
+    obligatoire:false,
+  },
+  {
+    id:'hepa', label:'Hépatite A',
+    brands:'Havrix · Avaxim',
+    color:'#C96A00', cat:'Selon risque',
+    synonyms:['havrix','avaxim','hépatite a','hepatite a','hepa','hav','hep a'],
+    maxDoses:2,
+    doseLabels:['Dose 1','Dose 2 (M6-12) — immunité durable'],
+    minM:[0,6],
+    nextDelay:[6,null],
+    nextLabel:['Hépatite A dose 2 (immunité longue durée)','Immunité durable >25 ans'],
+    obligatoire:false,
+  },
+  {
+    id:'grippe', label:'Grippe (annuel)',
+    brands:'Vaxigrip Tetra · Influvac · Efluelda',
+    color:'#CC2200', cat:'≥65 ans / Grossesse / Comorbidité',
+    synonyms:['grippe','influenza','vaxigrip','influvac','efluelda','fluzone','flu','grippale'],
+    maxDoses:1,
+    doseLabels:['Dose saison en cours'],
+    minM:[0],
+    nextDelay:[12],
+    nextLabel:['Grippe — prochaine saison (oct/nov)'],
+    obligatoire:false,
+  },
+  {
+    id:'zona', label:'Zona — Shingrix®',
+    brands:'Shingrix',
+    color:'#CC2200', cat:'≥65 ans',
+    synonyms:['shingrix','zona','zoster','herpes zoster','zona vaccin','vzv zona'],
+    maxDoses:2,
+    doseLabels:['Dose 1','Dose 2 (2 mois après dose 1)'],
+    minM:[780,780],
+    nextDelay:[2,null],
+    nextLabel:['Zona Shingrix dose 2','Schéma complet'],
+    obligatoire:false,
+  },
+  {
+    id:'bcg', label:'BCG (Tuberculose)',
+    brands:'BCG SSI',
+    color:'#C96A00', cat:'Enfant à risque',
+    synonyms:['bcg','tuberculose','tb vaccin','bcg ssi'],
+    maxDoses:1,
+    doseLabels:['Dose unique'],
+    minM:[0],
+    nextDelay:[null],
+    nextLabel:['Pas de revaccination'],
+    obligatoire:false,
+  },
+];
+
+// ══════════════════════════════════════════════════════════════
+//  ÉTAT de la vue complète
+// ══════════════════════════════════════════════════════════════
+
+let entries = []; // { catalogId, doseIndex, date }
+let selectedCatalogId = null;
+let highlightIdx = -1;
+
+// ══════════════════════════════════════════════════════════════
+//  AUTOCOMPLÉTION
+// ══════════════════════════════════════════════════════════════
+
+function normalize(s) {
+  return s.toLowerCase()
+    .normalize('NFD').replace(/[̀-ͯ]/g,'')
+    .replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+}
+
+function matchScore(catalog, query) {
+  const q = normalize(query);
+  const words = q.split(' ').filter(w => w.length >= 2);
+  if (!words.length) return 0;
+  const haystack = normalize(catalog.label + ' ' + catalog.brands + ' ' + catalog.synonyms.join(' '));
+  let score = 0;
+  for (const w of words) {
+    if (haystack.includes(w)) score += w.length;
+  }
+  return score;
+}
+
+function getSuggestions(query) {
+  if (query.length < 2) return [];
+  return CATALOG
+    .map(c => ({ c, score: matchScore(c, query) }))
+    .filter(x => x.score > 0)
+    .sort((a,b) => b.score - a.score)
+    .slice(0, 6)
+    .map(x => x.c);
+}
+
+function renderSuggestions(items) {
+  const box = document.getElementById('suggestions');
+  if (!items.length) { box.classList.remove('open'); return; }
+  box.innerHTML = items.map((c, i) => `
+    <div class="suggestion-item${i===highlightIdx?' highlighted':''}"
+         onmousedown="selectSuggestion('${c.id}')"
+         id="sug_${c.id}">
+      <div class="sug-dot" style="background:${c.color};"></div>
+      <div>
+        <div class="sug-label">${c.label}</div>
+        <div class="sug-brands">${c.brands}</div>
+      </div>
+    </div>`).join('');
+  box.classList.add('open');
+}
+
+function onVaccInput() {
+  const q = document.getElementById('vacc-input').value;
+  selectedCatalogId = null;
+  highlightIdx = -1;
+  const sugs = getSuggestions(q);
+  renderSuggestions(sugs);
+}
+
+function onVaccKey(e) {
+  const box = document.getElementById('suggestions');
+  const items = box.querySelectorAll('.suggestion-item');
+  if (e.key === 'ArrowDown') {
+    highlightIdx = Math.min(highlightIdx+1, items.length-1);
+    items.forEach((el,i) => el.classList.toggle('highlighted', i===highlightIdx));
+    e.preventDefault();
+  } else if (e.key === 'ArrowUp') {
+    highlightIdx = Math.max(highlightIdx-1, 0);
+    items.forEach((el,i) => el.classList.toggle('highlighted', i===highlightIdx));
+    e.preventDefault();
+  } else if (e.key === 'Enter') {
+    if (highlightIdx >= 0) {
+      const highlighted = box.querySelector('.highlighted');
+      if (highlighted) {
+        const id = highlighted.id.replace('sug_','');
+        selectSuggestion(id);
+      }
+    } else {
+      addEntry();
+    }
+    e.preventDefault();
+  } else if (e.key === 'Escape') {
+    box.classList.remove('open');
+  }
+}
+
+function selectSuggestion(id) {
+  const c = CATALOG.find(x => x.id===id);
+  if (!c) return;
+  selectedCatalogId = id;
+  document.getElementById('vacc-input').value = c.label;
+  document.getElementById('suggestions').classList.remove('open');
+  document.getElementById('vacc-date').focus();
+}
+
+document.addEventListener('click', e => {
+  if (!e.target.closest('.entry-search-wrap')) {
+    document.getElementById('suggestions')?.classList.remove('open');
+  }
+});
+
+// ══════════════════════════════════════════════════════════════
+//  AJOUT / SUPPRESSION D'ENTRÉE
+// ══════════════════════════════════════════════════════════════
+
+function addEntry() {
+  const input = document.getElementById('vacc-input');
+  const dateInput = document.getElementById('vacc-date');
+  const q = input.value.trim();
+  const dateVal = dateInput.value;
+
+  if (!q) { input.focus(); return; }
+  if (!dateVal) { dateInput.focus(); return; }
+
+  // Résoudre le vaccin
+  let catalog = null;
+  if (selectedCatalogId) {
+    catalog = CATALOG.find(c => c.id===selectedCatalogId);
+  } else {
+    const sugs = getSuggestions(q);
+    catalog = sugs[0] || null;
+  }
+
+  if (!catalog) {
+    input.style.borderColor = 'var(--rouge)';
+    input.placeholder = 'Vaccin non reconnu — essayez le nom de marque';
+    setTimeout(() => { input.style.borderColor=''; input.placeholder='Ex : Hexyon, Prevenar, Repevax, Gardasil…'; }, 2500);
+    return;
+  }
+
+  // Déterminer le numéro de dose
+  const existingDoses = entries.filter(e => e.catalogId===catalog.id).length;
+  const doseIndex = existingDoses; // 0-based
+
+  if (doseIndex >= catalog.maxDoses) {
+    input.style.borderColor = 'var(--orange)';
+    input.placeholder = `${catalog.label} — schéma complet (${catalog.maxDoses} doses)`;
+    setTimeout(() => { input.style.borderColor=''; input.placeholder='Ex : Hexyon, Prevenar, Repevax, Gardasil…'; }, 2500);
+    return;
+  }
+
+  entries.push({ catalogId: catalog.id, doseIndex, date: dateVal });
+  entries.sort((a,b) => a.date.localeCompare(b.date));
+  // Réindexer les doses après le tri
+  const grouped = {};
+  entries.forEach(e => {
+    grouped[e.catalogId] = grouped[e.catalogId] || [];
+    grouped[e.catalogId].push(e);
+  });
+  entries.forEach(e => {
+    e.doseIndex = grouped[e.catalogId].indexOf(e);
+  });
+
+  input.value = '';
+  dateInput.value = '';
+  selectedCatalogId = null;
+  document.getElementById('suggestions').classList.remove('open');
+
+  renderEntries();
+  document.getElementById('global-result').classList.add('hidden');
+}
+
+function removeEntry(idx) {
+  entries.splice(idx, 1);
+  // Réindexer
+  const grouped = {};
+  entries.forEach(e => {
+    grouped[e.catalogId] = grouped[e.catalogId] || [];
+    grouped[e.catalogId].push(e);
+  });
+  entries.forEach(e => { e.doseIndex = grouped[e.catalogId].indexOf(e); });
+  renderEntries();
+  document.getElementById('global-result').classList.add('hidden');
+}
+
+function renderEntries() {
+  const list = document.getElementById('entries-list');
+  const empty = document.getElementById('entries-empty');
+
+  if (!entries.length) {
+    list.innerHTML = '';
+    if (!document.getElementById('entries-empty')) {
+      list.innerHTML = `<div class="entries-empty" id="entries-empty">Aucun vaccin saisi. Commencez par taper un nom ci-dessus.</div>`;
+    }
+    return;
+  }
+
+  list.innerHTML = entries.map((e, i) => {
+    const c = CATALOG.find(x => x.id===e.catalogId);
+    if (!c) return '';
+    const doseLabel = c.doseLabels[e.doseIndex] || `Dose ${e.doseIndex+1}`;
+    const nextDelay = c.nextDelay[e.doseIndex];
+    let nextHtml = '';
+    if (nextDelay) {
+      const nd = addMonths(e.date, nextDelay);
+      const isPast = nd < new Date();
+      nextHtml = `<div class="entry-next" style="color:${isPast?'var(--rouge)':'var(--bleu)'}">
+        → ${c.nextLabel[e.doseIndex]} : ${frDate(nd)}${isPast ? ' ⚠️ dépassé' : ''}
+      </div>`;
+    } else if (c.nextLabel[e.doseIndex] !== 'Schéma complet') {
+      nextHtml = `<div class="entry-next">✓ ${c.nextLabel[e.doseIndex]}</div>`;
+    }
+    return `
+      <div class="entry-item">
+        <div class="entry-item-bar" style="background:${c.color};"></div>
+        <div class="entry-item-icon">✓</div>
+        <div class="entry-item-body">
+          <div class="entry-item-name">${c.label}</div>
+          <div class="entry-item-dose">${doseLabel} · ${c.cat}</div>
+          ${nextHtml}
+        </div>
+        <div class="entry-item-date">${frDate(new Date(e.date))}</div>
+        <button class="entry-remove" onclick="removeEntry(${i})" title="Supprimer">×</button>
+      </div>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════════════════════════
+//  BILAN VACCINAL
+// ══════════════════════════════════════════════════════════════
+
+// Vaccins attendus selon l'âge (catalogue minimal)
+const EXPECTED = [
+  // nourrisson
+  { catalogId:'hex',     maxDoses:3, minM:2  },
+  { catalogId:'pneumo',  maxDoses:3, minM:2  },
+  { catalogId:'menC',    maxDoses:2, minM:5  },
+  { catalogId:'ror',     maxDoses:2, minM:12 },
+  // enfant/ado
+  { catalogId:'dtcap6',  maxDoses:1, minM:60  },
+  { catalogId:'dtcap',   maxDoses:1, minM:120 },
+  { catalogId:'menACWY', maxDoses:1, minM:120 },
+  { catalogId:'hpv',     maxDoses:2, minM:120 },
+  // adulte
+  { catalogId:'dtcap',   maxDoses:1, minM:276 },
+  { catalogId:'dt',      maxDoses:1, minM:528 },
+  // senior
+  { catalogId:'dt',      maxDoses:1, minM:780 },
+  { catalogId:'grippe',  maxDoses:1, minM:780 },
+  { catalogId:'zona',    maxDoses:2, minM:780 },
+  { catalogId:'ppv23',   maxDoses:1, minM:780 },
+];
+
+function calculateGlobal() {
+  const dobVal = document.getElementById('g-dob').value;
+  if (!dobVal) { alert('Veuillez saisir la date de naissance.'); return; }
+  const { years, totalMonths } = getAge(dobVal);
+  const preg = getSW('g-preg');
+
+  const done    = [];
+  const overdue = [];
+  const upcoming = [];
+
+  // Dédupliquer les attendus par catalogId (garder le max requis selon l'âge)
+  const expectedByAge = {};
+  EXPECTED.forEach(exp => {
+    if (totalMonths < exp.minM) return;
+    const key = exp.catalogId;
+    if (!expectedByAge[key] || exp.maxDoses > expectedByAge[key].maxDoses) {
+      expectedByAge[key] = exp;
+    }
+  });
+
+  // Pour chaque vaccin attendu, vérifier les entrées
+  Object.values(expectedByAge).forEach(exp => {
+    const c = CATALOG.find(x => x.id===exp.catalogId);
+    if (!c) return;
+    const doneEntries = entries.filter(e => e.catalogId===exp.catalogId);
+    const doneCount = doneEntries.length;
+    const needed = exp.maxDoses;
+
+    if (doneCount >= needed) {
+      // Tout à jour
+      const lastEntry = doneEntries[doneEntries.length-1];
+      const lastDelay = c.nextDelay[lastEntry.doseIndex];
+      let nextStr = null;
+      if (lastDelay) {
+        const nd = addMonths(lastEntry.date, lastDelay);
+        const late = nd < new Date();
+        nextStr = { text: `${c.nextLabel[lastEntry.doseIndex]} : ${frDate(nd)}`, late };
+      }
+      // Si pas de nextDelay → schéma complet, pas de date suivante à afficher
+      done.push({ label: c.label, dose: doneCount===1?c.doseLabels[0]:`${doneCount} doses`, date: frDate(new Date(lastEntry.date)), next: nextStr, color: c.color });
+    } else if (doneCount > 0) {
+      // Partiellement fait
+      const lastEntry = doneEntries[doneEntries.length-1];
+      const nextDoseIdx = doneCount;
+      const nextDelay = c.nextDelay[doneCount-1];
+      let nextDate = null;
+      if (nextDelay) {
+        const nd = addMonths(lastEntry.date, nextDelay);
+        const late = nd < new Date();
+        nextDate = { text: `${c.nextLabel[doneCount-1]||c.doseLabels[nextDoseIdx]||'Dose suivante'} : ${frDate(nd)}`, late };
+      }
+      overdue.push({ label: c.label, dose: `${doneCount}/${needed} dose${needed>1?'s':''} — ${c.doseLabels[nextDoseIdx]||'dose suivante'} manquante`, next: nextDate, color: c.color });
+    } else {
+      // Rien fait
+      const ageAtFirst = c.minM[0];
+      const isLate = totalMonths > ageAtFirst + 2;
+      const target = isLate ? overdue : upcoming;
+      target.push({ label: c.label, dose: `${needed} dose${needed>1?'s':''} attendue${needed>1?'s':''}`, next: null, color: c.color });
+    }
+  });
+
+  // Vaccins saisis non attendus (hors calendrier mais faits)
+  entries.forEach(e => {
+    const inExpected = Object.keys(expectedByAge).includes(e.catalogId);
+    if (!inExpected) {
+      const c = CATALOG.find(x => x.id===e.catalogId);
+      if (!c) return;
+      const doneEntries = entries.filter(x => x.catalogId===e.catalogId);
+      if (doneEntries[0]===e) { // une seule fois
+        const lastEntry = doneEntries[doneEntries.length-1];
+        const lastDelay = c.nextDelay[lastEntry.doseIndex];
+        let nextStr = null;
+        if (lastDelay) {
+          const nd = addMonths(lastEntry.date, lastDelay);
+          nextStr = { text: `${c.nextLabel[lastEntry.doseIndex]} : ${frDate(nd)}`, late: nd < new Date() };
+        } else {
+          nextStr = { text: c.nextLabel[lastEntry.doseIndex] || 'Schéma complet', late: false };
+        }
+        done.push({ label: c.label, dose: `${doneEntries.length} dose${doneEntries.length>1?'s':''}`, date: frDate(new Date(lastEntry.date)), next: nextStr, color: c.color });
+      }
+    }
+  });
+
+  // Grossesse
+  if (preg) {
+    upcoming.push({ label:'Coqueluche (grossesse)', dose:'dTcaP dès 20 SA — à chaque grossesse', next:null, color:'#B5006E' });
+    upcoming.push({ label:'Grippe (grossesse)', dose:'Vaccin inactivé — autorisé tout trimestre', next:null, color:'#B5006E' });
+  }
+
+  renderGlobalResults({ overdue, upcoming, done });
+}
+
+function renderGlobalResults({ overdue, upcoming, done }) {
+  const resultEl  = document.getElementById('global-result');
+  const chipsEl   = document.getElementById('g-chips');
+  const contentEl = document.getElementById('g-result-content');
+
+  chipsEl.innerHTML = [
+    overdue.length  ? `<div class="chip chip-red">🚨 ${overdue.length} manquant${overdue.length>1?'s':''}</div>` : '',
+    upcoming.length ? `<div class="chip chip-orange">⚡ ${upcoming.length} à venir</div>` : '',
+    done.length     ? `<div class="chip chip-green">✓ ${done.length} à jour</div>` : '',
+  ].join('');
+
+  const makeSection = (items, cls, icon, label) => {
+    if (!items.length) return '';
+    const iconChar = cls==='urgent' ? '✗' : cls==='warn' ? '!' : '✓';
+    return `<div class="section-title t-${cls==='urgent'?'red':cls==='warn'?'orange':'green'}">${icon} ${label}</div>
+      ${items.map(item => `
+        <div class="res-row ${cls}">
+          <div class="res-row-icon">${iconChar}</div>
+          <div class="res-row-body">
+            <div>
+              <strong>${item.label}</strong>
+              <span>${item.dose}${item.date ? ` — Fait le ${item.date}` : ''}</span>
+            </div>
+            ${item.next ? `<div class="res-next${item.next.late?' late':''}">→ ${item.next.text}</div>` : ''}
+          </div>
+        </div>`).join('')}`;
+  };
+
+  contentEl.innerHTML =
+    makeSection(overdue,  'urgent', '🚨', 'Manquants ou incomplets') +
+    makeSection(upcoming, 'warn',   '⚡', 'À venir / à planifier') +
+    makeSection(done,     'ok',     '✓',  'Réalisés');
+
+  if (!overdue.length && !upcoming.length && !done.length) {
+    contentEl.innerHTML = `<p style="color:var(--gris);text-align:center;padding:20px;">Saisissez les vaccins réalisés et la date de naissance.</p>`;
+  }
+
+  resultEl.classList.remove('hidden');
+  resultEl.scrollIntoView({ behavior:'smooth', block:'start' });
+}
+
+function resetGlobal() {
+  entries = [];
+  document.getElementById('g-dob').value = '';
+  document.getElementById('g-age-tag').textContent = '— ans';
+  document.getElementById('g-preg').classList.remove('on');
+  document.getElementById('vacc-input').value = '';
+  document.getElementById('vacc-date').value = '';
+  selectedCatalogId = null;
+  renderEntries();
+  document.getElementById('global-result').classList.add('hidden');
+}
+
+// ══════════════════════════════════════════════════════════════
+//  HELPERS
+// ══════════════════════════════════════════════════════════════
+
+function getAge(dob) {
+  const today = new Date();
+  const birth = new Date(dob);
+  let years = today.getFullYear() - birth.getFullYear();
+  let months = today.getMonth() - birth.getMonth();
+  if (today.getDate() < birth.getDate()) months--;
+  if (months < 0) { years--; months += 12; }
+  return { years, months, totalMonths: years * 12 + months };
+}
+
+function updateGlobalAge() {
+  const val = document.getElementById('g-dob')?.value;
+  const tag = document.getElementById('g-age-tag');
+  if (!val || !tag) return;
+  const { years, totalMonths } = getAge(val);
+  tag.textContent = totalMonths < 24 ? `${totalMonths} mois` : `${years} ans`;
+}
+
+function addMonths(dateStr, months) {
+  const d = new Date(dateStr);
+  d.setMonth(d.getMonth() + months);
+  return d;
+}
+
+function frDate(d) {
+  return d.toLocaleDateString('fr-FR', { day:'2-digit', month:'2-digit', year:'numeric' });
+}
+
+function ageStr(age) {
+  return age.totalMonths < 24 ? `${age.totalMonths} mois` : `${age.years} ans`;
+}
+
+function getSingleAge(id) {
+  const val = document.getElementById(id)?.value;
+  return val ? getAge(val) : null;
+}
+
+function getRadio(name) {
+  const el = document.querySelector(`input[name="${name}"]:checked`);
+  return el ? el.value : null;
+}
+
+function getSW(id) {
+  return document.getElementById(id)?.classList.contains('on') || false;
+}
+
+function toggleSW(id) {
+  document.getElementById(id)?.classList.toggle('on');
+}
+
+function selectRadio(name, idx) {
+  document.querySelectorAll(`[id^="r_${name}_"]`).forEach(el => el.classList.remove('selected'));
+  document.getElementById(`r_${name}_${idx}`)?.classList.add('selected');
+  const rb = document.getElementById(`rb_${name}_${idx}`);
+  if (rb) rb.checked = true;
+}
+
+function updateSingleAge(dobId, tagId) {
+  const val = document.getElementById(dobId)?.value;
+  const tag = document.getElementById(tagId);
+  if (!val || !tag) return;
+  const { years, totalMonths } = getAge(val);
+  tag.textContent = totalMonths < 24 ? `${totalMonths} mois` : `${years} ans`;
+}
+
+function result(type, title, detail, items, next=null) {
+  return { type, title, detail, items, next };
+}
+
+function nextFromDate(dateId, delayMonths, label) {
+  const val = document.getElementById(dateId)?.value;
+  if (!val || !delayMonths) return null;
+  const nd = addMonths(val, delayMonths);
+  const isPast = nd < new Date();
+  return `${label} : ${frDate(nd)}${isPast ? ' ⚠️ déjà dépassé' : ''}`;
+}
+
+// ══════════════════════════════════════════════════════════════
+//  PAR VACCIN
+// ══════════════════════════════════════════════════════════════
+
+const SINGLE_VACCINES = [
+  { id:'ror',        name:'ROR',          full:'Rougeole · Oreillons · Rubéole', icon:'🔴', form:formROR,        calc:calcROR,
+    synonyms:'priorix mmrvaxpro mmr rougeole rubeole rubéole oreillons mmrvax' },
+  { id:'coqueluche', name:'Coqueluche',   full:'Bordetella pertussis',            icon:'🌬️', form:formCoqueluche, calc:calcCoqueluche,
+    synonyms:'repevax boostrix boostrix tetra dtcap pertussis coqueluche rappel coqueluche infanrix tetra tetravac' },
+  { id:'tetanos',    name:'Tétanos / dT', full:'Diphtérie · Tétanos · Polio',    icon:'🩹', form:formTetanos,    calc:calcTetanos,
+    synonyms:'revaxis dultavax tetadif dt polio diphterie diphtérie tetanos rappel dt dtp' },
+  { id:'hpv',        name:'HPV',          full:'Gardasil 9®',                     icon:'🧬', form:formHPV,        calc:calcHPV,
+    synonyms:'gardasil gardasil9 papillomavirus papillome cervarix' },
+  { id:'pneumo',     name:'Pneumocoque',  full:'PCV20 / PPV23',                   icon:'🫁', form:formPneumo,     calc:calcPneumo,
+    synonyms:'prevenar prevnar vaxneuvance synflorix pneumovax pcv ppv pneumo' },
+  { id:'meningo',    name:'Méningocoque', full:'C · ACWY · B',                    icon:'🧠', form:formMeningo,    calc:calcMeningo,
+    synonyms:'nimenrix menveo neisvac menjugate bexsero trumenba meningite méningite acwy' },
+  { id:'hepb',       name:'Hépatite B',   full:'HBV',                             icon:'🟡', form:formHepB,       calc:calcHepB,
+    synonyms:'engerix genhevac hepb hep hepatite hepatite b hbv' },
+  { id:'hepa',       name:'Hépatite A',   full:'HAV',                             icon:'🟠', form:formHepA,       calc:calcHepA,
+    synonyms:'havrix avaxim hepa hep hepatite hepatite a hav' },
+  { id:'varicelle',  name:'Varicelle',    full:'VZV',                             icon:'🔵', form:formVaricelle,  calc:calcVaricelle,
+    synonyms:'varilrix varivax chickenpox vzv zona varicella' },
+  { id:'grippe',     name:'Grippe',       full:'Influenza — annuel',              icon:'🤧', form:formGrippe,     calc:calcGrippe,
+    synonyms:'vaxigrip influvac efluelda fluzone flu influenza grippale' },
+  { id:'zona',       name:'Zona',         full:'Shingrix® ≥65 ans',              icon:'⚡', form:formZona,       calc:calcZona,
+    synonyms:'shingrix zoster herpes zona vaccin' },
+  { id:'bcg',        name:'BCG',          full:'Tuberculose',                     icon:'🟤', form:formBCG,        calc:calcBCG,
+    synonyms:'bcg tuberculose tb vaccin bcg ssi' },
+];
+
+function dobField(id) {
+  return `<div class="field"><label>Date de naissance</label>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+      <input type="date" id="${id}" oninput="updateSingleAge('${id}','age_${id}')" style="flex:1;min-width:180px;" />
+      <div class="age-pill" id="age_${id}">— ans</div>
+    </div></div>`;
+}
+function dateField(id, label) {
+  return `<div class="field"><label>${label}</label><input type="date" id="${id}" style="max-width:240px;" /></div>`;
+}
+function radioField(name, label, options) {
+  return `<div class="field"><label>${label}</label><div class="radio-group">
+    ${options.map((o,i) => `
+      <div class="radio-item" id="r_${name}_${i}" onclick="selectRadio('${name}',${i})">
+        <input type="radio" name="${name}" value="${o.value}" id="rb_${name}_${i}" />
+        <div class="radio-dot"></div>
+        <div class="radio-text"><strong>${o.label}</strong>${o.sub?`<span>${o.sub}</span>`:''}</div>
+      </div>`).join('')}
+  </div></div>`;
+}
+function toggleField(id, label, sub) {
+  return `<div class="toggle-row" onclick="toggleSW('${id}')">
+    <div class="sw" id="${id}"><div class="sw-knob"></div></div>
+    <div class="toggle-label"><strong>${label}</strong>${sub?`<span>${sub}</span>`:''}</div>
+  </div>`;
+}
+
+function formROR() {
+  return `<div class="card-title">ROR — Rougeole · Oreillons · Rubéole</div>
+    ${dobField('ror_dob')}
+    ${radioField('ror_doses','Doses ROR reçues',[
+      {value:'0',label:'Aucune dose'},
+      {value:'1',label:'1 dose reçue'},
+      {value:'2',label:'2 doses',sub:'Schéma complet'},
+    ])}
+    ${dateField('ror_d1','Date dose 1 (si connue)')}
+    ${dateField('ror_d2','Date dose 2 (si connue)')}
+    ${toggleField('ror_preg','Enceinte / désir de grossesse')}
+    ${toggleField('ror_atcd','Antécédent confirmé rougeole / rubéole')}`;
+}
+function calcROR() {
+  const age=getSingleAge('ror_dob'); if(!age) return null;
+  const doses=getRadio('ror_doses'), preg=getSW('ror_preg'), atcd=getSW('ror_atcd');
+  if(atcd) return result('ok','Immunité naturelle','Pas de vaccination nécessaire.',['Aucune dose requise.']);
+  if(preg) return result('info','Grossesse : ROR contre-indiqué','Vaccin vivant atténué — CI.',['Sérologie rougeole/rubéole en début de grossesse.','Vacciner en post-partum si séronégative.','Contraception 1 mois post-vaccination.']);
+  if(doses==='2'){const d2=document.getElementById('ror_d2')?.value; return result('ok','ROR complet — 2 doses',d2?`Dernière dose le ${frDate(new Date(d2))}.`:'Schéma complet.',['Aucun rappel nécessaire.']);}
+  if(doses==='1'){const d1=document.getElementById('ror_d1')?.value; const next=d1?nextFromDate('ror_d1',1,'ROR dose 2 au plus tôt'):null; return result('urgent','ROR dose 2 manquante',d1?`Dose 1 le ${frDate(new Date(d1))}.`:'Schéma incomplet.',[next||'Administrer dose 2 dès que possible.','Délai minimum : 1 mois après dose 1.','MMRvaxPro® ou Priorix®.']);}
+  if(age.totalMonths<12) return result('warn','Trop jeune','Recommandé à partir de 12 mois.',['Dose 1 à 12 mois, dose 2 à 16-18 mois.']);
+  const annee=new Date(document.getElementById('ror_dob').value).getFullYear();
+  if(annee>=1980) return result('urgent','ROR à initier','2 doses nécessaires.',['MMRvaxPro® ou Priorix® — 2 doses espacées d\'1 mois.']);
+  return result('info','Adulte né avant 1980','Considéré immunisé.',['Vaccination possible si doute sur l\'immunité.']);
+}
+
+function formCoqueluche() {
+  return `<div class="card-title">Coqueluche — Bordetella pertussis</div>
+    ${dobField('cq_dob')}
+    ${dateField('cq_date','Date du dernier vaccin coqueluche (si connue)')}
+    ${toggleField('cq_preg','Patiente enceinte','dTcaP dès 20 SA')}
+    ${toggleField('cq_entourage','Entourage nouveau-né','Cocooning')}
+    ${toggleField('cq_soignant','Professionnel de santé')}`;
+}
+function calcCoqueluche() {
+  const age=getSingleAge('cq_dob'); if(!age) return null;
+  const preg=getSW('cq_preg'), entoura=getSW('cq_entourage'), soign=getSW('cq_soignant');
+  const dateVal=document.getElementById('cq_date')?.value;
+  if(preg) return result('urgent','Coqueluche en grossesse — vacciner','dTcaP à chaque grossesse.',['Boostrix Tetra® ou Repevax® dès 20 SA.','À administrer même si vaccin récent.','Vacciner aussi l\'entourage (cocooning).']);
+  if(dateVal){
+    const yearsAgo=Math.floor((new Date()-new Date(dateVal))/(1000*60*60*24*365));
+    if(yearsAgo<5){const nd=addMonths(dateVal,60); const nLate=nd<new Date(); const extraItems=entoura?['Vérifier l\'entourage.']:[];return result('ok','Coqueluche à jour',`Dernier vaccin le ${frDate(new Date(dateVal))} (${yearsAgo<1?'< 1 an':yearsAgo+' ans'}).`,extraItems,`Prochain rappel dTcaP : ${frDate(nd)}${nLate?' ⚠️ dépassé':''}`);}
+    return result('urgent','Coqueluche — rappel nécessaire',`Dernier vaccin le ${frDate(new Date(dateVal))} — plus de 5 ans.`,['Administrer Boostrix Tetra® ou Repevax®.',soign?'Obligation vaccinale.':''].filter(Boolean));
+  }
+  const items=['Administrer dTcaP : Boostrix Tetra® ou Repevax®.'];
+  if(entoura) items.push('Priorité si entourage nourrisson < 6 mois.');
+  if(soign)   items.push('Obligation vaccinale professionnels de santé.');
+  return result('urgent','Coqueluche — statut inconnu','Vérifier et vacciner si nécessaire.',items);
+}
+
+function formTetanos() {
+  return `<div class="card-title">Tétanos · Diphtérie · Polio</div>
+    ${dobField('tet_dob')}
+    ${dateField('tet_date','Date du dernier rappel dT(P) (si connue)')}
+    ${toggleField('tet_plaie','Plaie souillée / urgence')}`;
+}
+function calcTetanos() {
+  const age=getSingleAge('tet_dob'); if(!age) return null;
+  const dateVal=document.getElementById('tet_date')?.value;
+  const plaie=getSW('tet_plaie');
+  let yearsAgo=null;
+  if(dateVal) yearsAgo=Math.floor((new Date()-new Date(dateVal))/(1000*60*60*24*365));
+  if(plaie){
+    if(yearsAgo!==null&&yearsAgo<5) return result('ok','Plaie — tétanos à jour','Vaccination récente.',['Nettoyage soigneux de la plaie.']);
+    if(yearsAgo!==null&&yearsAgo<10) return result('warn','Plaie — rappel recommandé',`Dernier vaccin il y a ${yearsAgo} ans.`,['1 dose de rappel dT ou dTcaP.']);
+    return result('urgent','Plaie — vacciner + immunoglobulines','Statut inconnu ou > 10 ans.',['1 dose dT(P) immédiatement.','Immunoglobulines Tetagam® 250 UI IM.','Reprendre schéma si jamais vacciné.']);
+  }
+  if(dateVal){
+    const recallYears=age.years>=65?10:age.years>=25?20:10;
+    if(yearsAgo<recallYears){const nd=addMonths(dateVal,recallYears*12); const nLate=nd<new Date(); return result('ok','dT à jour',`Dernier rappel le ${frDate(new Date(dateVal))} (${yearsAgo} ans).`,[],`Prochain rappel dT : ${frDate(nd)}${nLate?' ⚠️ dépassé':''}`);}
+
+    const vaccin=age.years<=25?'dTcaP — Repevax® ou Boostrix Tetra®':'dTP — Revaxis®';
+    return result('urgent','Rappel dT dépassé',`Dernier rappel il y a ${yearsAgo} ans.`,[`Administrer : ${vaccin}.`]);
+  }
+  const vaccin=age.years<=13?'DTCaP — InfanrixTetra®':age.years<=25?'dTcaP — Repevax® ou Boostrix Tetra®':'dTP — Revaxis®';
+  return result('urgent','Rappel dT — statut inconnu',`Patient de ${ageStr(age)}.`,[`Si à vacciner : ${vaccin}.`]);
+}
+
+function formHPV() {
+  return `<div class="card-title">HPV — Gardasil 9®</div>
+    ${dobField('hpv_dob')}
+    ${dateField('hpv_d1','Date dose 1 (si réalisée)')}
+    ${dateField('hpv_d2','Date dose 2 (si réalisée)')}
+    ${dateField('hpv_d3','Date dose 3 (si réalisée)')}
+    ${radioField('hpv_sex','Profil',[
+      {value:'f',label:'Féminin'},{value:'m',label:'Masculin'},
+      {value:'hsh',label:'HSH',sub:'Rattrapage jusqu\'à 26 ans'},
+    ])}`;
+}
+function calcHPV() {
+  const age=getSingleAge('hpv_dob'); if(!age) return null;
+  const sex=getRadio('hpv_sex');
+  const d1=document.getElementById('hpv_d1')?.value;
+  const d2=document.getElementById('hpv_d2')?.value;
+  const d3=document.getElementById('hpv_d3')?.value;
+  const maxAge=sex==='hsh'?26:19, schema2=age.years<15;
+  if(age.years<11) return result('warn','Trop jeune','HPV recommandé à partir de 11 ans.',[]);
+  if(age.years>maxAge&&!d1) return result('info','Hors fenêtre',`Rattrapage non recommandé après ${maxAge} ans.`,[]);
+  if(d3) return result('ok','HPV complet — 3 doses',`Dernière dose le ${frDate(new Date(d3))}.`,['Aucune dose supplémentaire.']);
+  if(d2){
+    if(schema2) return result('ok','HPV complet — 2 doses',`Dose 2 le ${frDate(new Date(d2))}.`,['Schéma 2 doses (début <15 ans) — complet.']);
+    const next=nextFromDate('hpv_d2',4,'HPV dose 3 au plus tôt');
+    return result('urgent','HPV dose 3 manquante',`Dose 2 le ${frDate(new Date(d2))}.`,[next||'Dose 3 : ≥4 mois après dose 2.','Gardasil 9®.']);
+  }
+  if(d1){const next=nextFromDate('hpv_d1',schema2?6:2,'HPV dose 2 au plus tôt'); return result('urgent','HPV — dose 2 manquante',`Dose 1 le ${frDate(new Date(d1))}.`,[next||`Dose 2 : ${schema2?'M6':'M2'} après dose 1.`,'Gardasil 9®.']);}
+  return result('urgent','HPV non commencé',`${ageStr(age)} — dans la fenêtre de vaccination.`,[`Schéma : ${schema2?'2 doses M0/M6':'3 doses M0/M2/M6'}.`,'Gardasil 9®.']);
+}
+
+function formPneumo() {
+  return `<div class="card-title">Pneumocoque</div>
+    ${dobField('pn_dob')}
+    ${radioField('pn_done','Vaccins pneumocoque reçus',[
+      {value:'none',label:'Aucun'},{value:'pcv',label:'PCV13 ou PCV20'},
+      {value:'ppv23',label:'PPV23 (Pneumovax 23®)'},{value:'both',label:'PCV + PPV23'},
+    ])}
+    ${dateField('pn_date','Date du dernier vaccin pneumocoque')}
+    ${toggleField('pn_como','Comorbidité / immunodépression')}`;
+}
+function calcPneumo() {
+  const age=getSingleAge('pn_dob'); if(!age) return null;
+  const done=getRadio('pn_done'), como=getSW('pn_como');
+  const dateVal=document.getElementById('pn_date')?.value;
+  if(age.totalMonths<24){
+    if(done==='none') return result('urgent','Nourrisson — PCV à initier','3 doses obligatoires.',['2 mois, 4 mois, 11 mois — Prevenar 13® ou Vaxneuvance®.']);
+    return result('ok','Schéma nourrisson','Vérifier les 3 doses.',['Compléter si besoin.']);
+  }
+  if(age.years>=65||como){
+    if(done==='both') return result('ok','Pneumocoque à jour',dateVal?`Dernier vaccin le ${frDate(new Date(dateVal))}.`:'Schéma PCV+PPV23 complet.',['Pas de rappel systématique.']);
+    if(done==='pcv') return result('ok','PCV reçu','PCV20 couvre 20 sérotypes.',['Si PCV13 : compléter avec PPV23 (délai ≥2 mois).']);
+    if(done==='ppv23') return result('warn','PCV manquant','PPV23 seul insuffisant.',['Ajouter PCV20 — délai ≥1 an après PPV23.']);
+    return result('urgent','Pneumocoque à initier','',['PCV20 (Prevenar 20®) — 1 injection.','Alternative : PCV13 + PPV23.']);
+  }
+  return result('info','Non recommandé en routine','Indiqué ≥65 ans ou comorbidité.',[]);
+}
+
+function formMeningo() {
+  return `<div class="card-title">Méningocoque</div>
+    ${dobField('mn_dob')}
+    ${radioField('mn_type','Sérogroupe ciblé',[
+      {value:'c',label:'C',sub:'Nourrisson / rattrapage'},
+      {value:'acwy',label:'ACWY',sub:'11-14 ans ou voyage'},
+      {value:'b',label:'B (Bexsero®)',sub:'Nourrisson ou risque'},
+    ])}
+    ${dateField('mn_d1','Date dose 1 (si connue)')}
+    ${dateField('mn_d2','Date dose 2 (si connue)')}
+    ${toggleField('mn_asplenie','Asplénie / déficit en complément')}`;
+}
+function calcMeningo() {
+  const age=getSingleAge('mn_dob'); if(!age) return null;
+  const type=getRadio('mn_type'), aspl=getSW('mn_asplenie');
+  const d1=document.getElementById('mn_d1')?.value, d2=document.getElementById('mn_d2')?.value;
+  if(aspl) return result('urgent','Asplénie — schéma renforcé','Schéma complet obligatoire.',['ACWY : 2 doses Nimenrix® ou Menveo®.','Méningocoque B : 2 doses Bexsero®.','Rappels réguliers — avis spécialiste.']);
+  if(d2) return result('ok','À jour — 2 doses',`Dose 2 le ${frDate(new Date(d2))}.`,[]);
+  if(d1){const delay=type==='b'?1:6; const next=nextFromDate('mn_d1',delay,`Dose 2 au plus tôt`); return result('urgent','Dose 2 manquante',`Dose 1 le ${frDate(new Date(d1))}.`,[next||`Délai minimum ${delay} mois après dose 1.`]);}
+  const vaccin=type==='b'?'Bexsero®':type==='acwy'?'Nimenrix® ou Menveo®':'NeisVac-C® ou Menjugate®';
+  return result('urgent', `Méningocoque ${type.toUpperCase()} — à initier`, '', [`Administrer dose 1 de ${vaccin}.`]);
+}
+
+function formHepB() {
+  return `<div class="card-title">Hépatite B</div>
+    ${dobField('hb_dob')}
+    ${dateField('hb_d1','Date dose 1 (si connue)')}
+    ${dateField('hb_d2','Date dose 2 (si connue)')}
+    ${dateField('hb_d3','Date dose 3 (si connue)')}
+    ${toggleField('hb_soignant','Professionnel de santé')}
+    ${toggleField('hb_risque','Facteur de risque')}`;
+}
+function calcHepB() {
+  const age=getSingleAge('hb_dob'); if(!age) return null;
+  const d1=document.getElementById('hb_d1')?.value, d2=document.getElementById('hb_d2')?.value, d3=document.getElementById('hb_d3')?.value;
+  const soign=getSW('hb_soignant'), risque=getSW('hb_risque');
+  if(d3) return result('ok','Hépatite B — schéma complet',`Dose 3 le ${frDate(new Date(d3))}.`,[soign?'Contrôle sérologie anti-HBs recommandé.':'Pas de rappel systématique.']);
+  if(d2){const next=nextFromDate('hb_d1',6,'Dose 3 au plus tôt (≥6 mois dose 1)'); return result('urgent','Hépatite B — dose 3 manquante',`Dose 2 le ${frDate(new Date(d2))}.`,[next||'Dose 3 : ≥2 mois après dose 2, ≥6 mois après dose 1.']);}
+  if(d1){const next=nextFromDate('hb_d1',1,'Dose 2 au plus tôt'); return result('urgent','Hépatite B — schéma incomplet',`Dose 1 le ${frDate(new Date(d1))}.`,[next||'Dose 2 : ≥1 mois après dose 1.','Dose 3 à M6.']);}
+  return result(soign||risque?'urgent':'warn','Hépatite B — à initier','Schéma : M0 / M1 / M6.',['Engerix B® ou Genhevac B®.',soign?'Obligation vaccinale.':''].filter(Boolean));
+}
+
+function formHepA() {
+  return `<div class="card-title">Hépatite A</div>
+    ${dobField('ha_dob')}
+    ${dateField('ha_d1','Date dose 1 (si connue)')}
+    ${dateField('ha_d2','Date dose 2 (si connue)')}
+    ${toggleField('ha_risque','Facteur de risque / voyage')}`;
+}
+function calcHepA() {
+  const age=getSingleAge('ha_dob'); if(!age) return null;
+  const d1=document.getElementById('ha_d1')?.value, d2=document.getElementById('ha_d2')?.value;
+  const risque=getSW('ha_risque');
+  if(d2) return result('ok','Hépatite A — immunité durable',`Dose 2 le ${frDate(new Date(d2))}.`,['Protection >25 ans. Pas de rappel.']);
+  if(d1){const next=nextFromDate('ha_d1',6,'Dose 2 (protection longue durée)'); return result('warn','Dose 2 à prévoir',`Dose 1 le ${frDate(new Date(d1))}.`,[next||'Dose 2 : 6-12 mois après dose 1.','Havrix® ou Avaxim®.']);}
+  if(!risque) return result('info','Non recommandé en routine','Indiqué selon voyage ou risque.',[]);
+  return result('urgent','Hépatite A à initier','Facteur de risque présent.',['Dose 1 — Havrix® ou Avaxim®.','Dose 2 à 6-12 mois.']);
+}
+
+function formVaricelle() {
+  return `<div class="card-title">Varicelle — VZV</div>
+    ${dobField('vz_dob')}
+    ${radioField('vz_atcd','Antécédent de varicelle',[
+      {value:'yes',label:'Oui — confirmée'},{value:'no',label:'Non ou incertain'},
+    ])}
+    ${dateField('vz_d1','Date dose 1 (si connue)')}
+    ${dateField('vz_d2','Date dose 2 (si connue)')}
+    ${toggleField('vz_preg','Enceinte / désir de grossesse')}`;
+}
+function calcVaricelle() {
+  const age=getSingleAge('vz_dob'); if(!age) return null;
+  const atcd=getRadio('vz_atcd'), d1=document.getElementById('vz_d1')?.value, d2=document.getElementById('vz_d2')?.value, preg=getSW('vz_preg');
+  if(atcd==='yes') return result('ok','Immunité naturelle','Antécédent documenté.',['Aucun geste nécessaire.']);
+  if(preg) return result('urgent','Grossesse — CI','Vaccin vivant formellement CI.',['Sérologie VZV si pas d\'ATCD.','Si séronégative + contact : VariZIG® dans les 96h.','Vacciner en post-partum.']);
+  if(d2) return result('ok','Varicelle — 2 doses',`Dose 2 le ${frDate(new Date(d2))}.`,['Schéma complet.']);
+  if(d1){const next=nextFromDate('vz_d1',3,'Dose 2 au plus tôt'); return result('urgent','Dose 2 manquante',`Dose 1 le ${frDate(new Date(d1))}.`,[next||'Dose 2 : ≥3 mois après dose 1.','Varilrix® ou Varivax®.']);}
+  if(atcd==='no') return result('urgent','Varicelle — à vacciner','Susceptible.',['2 doses — Varilrix® ou Varivax® (4-8 semaines d\'intervalle).']);
+  return null;
+}
+
+function formGrippe() {
+  return `<div class="card-title">Grippe — Influenza</div>
+    ${dobField('gr_dob')}
+    ${dateField('gr_date','Date du vaccin grippe saison en cours (si réalisé)')}
+    ${toggleField('gr_preg','Grossesse')}
+    ${toggleField('gr_como','Pathologie chronique / immunodépression')}
+    ${toggleField('gr_entoura','Entourage immunodéprimé ou nourrisson <6 mois')}`;
+}
+function calcGrippe() {
+  const age=getSingleAge('gr_dob'); if(!age) return null;
+  const dateVal=document.getElementById('gr_date')?.value, preg=getSW('gr_preg'), como=getSW('gr_como'), entoura=getSW('gr_entoura');
+  if(dateVal){const nd=addMonths(dateVal,12); const nLate=nd<new Date(); return result('ok','Grippe — saison couverte',`Vacciné le ${frDate(new Date(dateVal))}.`,[],`Rappel annuel : ${frDate(nd)}${nLate?' ⚠️ dépassé':''}`);}
+
+  const indic=age.years>=65||preg||como||entoura;
+  if(!indic) return result('info','Non recommandé en routine','Indiqué ≥65 ans ou comorbidité.',[]);
+  const items=['Vaccin grippal quadrivalent inactivé — Influvac®, Vaxigrip Tetra®...'];
+  if(age.years>=65) items.push('Vaccin haute dose ≥65 ans : Efluelda®.');
+  if(preg) items.push('Autorisé à tout trimestre.');
+  items.push('Rappel annuel (octobre-novembre).');
+  return result('urgent','Grippe — vacciner cette saison','Indication présente.',items);
+}
+
+function formZona() {
+  return `<div class="card-title">Zona — Shingrix®</div>
+    ${dobField('zo_dob')}
+    ${dateField('zo_d1','Date Shingrix® dose 1 (si réalisée)')}
+    ${dateField('zo_d2','Date Shingrix® dose 2 (si réalisée)')}
+    ${toggleField('zo_atcd','Antécédent de zona')}`;
+}
+function calcZona() {
+  const age=getSingleAge('zo_dob'); if(!age) return null;
+  const d1=document.getElementById('zo_d1')?.value, d2=document.getElementById('zo_d2')?.value, atcd=getSW('zo_atcd');
+  if(age.years<65) return result('info','Hors indication','Shingrix® recommandé à partir de 65 ans.',[]);
+  if(d2) return result('ok','Zona — schéma complet',`Dose 2 le ${frDate(new Date(d2))}.`,[atcd?'Efficace même après un épisode de zona.':'Pas de rappel systématique.']);
+  if(d1){const next=nextFromDate('zo_d1',2,'Shingrix® dose 2 au plus tôt'); return result('urgent','Zona — dose 2 manquante',`Dose 1 le ${frDate(new Date(d1))}.`,[next||'Dose 2 entre 2 et 6 mois après dose 1.']);}
+  return result('urgent','Zona à initier',`${ageStr(age)}.`,['Dose 1 de Shingrix®.','Dose 2 à 2-6 mois.',atcd?'Antécédent de zona ne contre-indique pas la vaccination.':'','Remboursé ≥65 ans.'].filter(Boolean));
+}
+
+function formBCG() {
+  return `<div class="card-title">BCG — Tuberculose</div>
+    ${dobField('bcg_dob')}
+    ${radioField('bcg_done','BCG réalisé ?',[
+      {value:'yes',label:'Oui — cicatrice présente'},{value:'no',label:'Non ou inconnu'},
+    ])}
+    ${dateField('bcg_date','Date du BCG (si connue)')}
+    ${toggleField('bcg_risque','Facteur de risque')}`;
+}
+function calcBCG() {
+  const age=getSingleAge('bcg_dob'); if(!age) return null;
+  const done=getRadio('bcg_done'), risque=getSW('bcg_risque'), dateVal=document.getElementById('bcg_date')?.value;
+  if(done==='yes') return result('ok','BCG — vacciné',dateVal?`Réalisé le ${frDate(new Date(dateVal))}.`:'Cicatrice présente.',['Pas de revaccination.']);
+  if(!risque) return result('info','BCG réservé aux enfants à risque','Non recommandé en routine.',[]);
+  if(age.years>15) return result('info','BCG peu efficace après 15 ans','Dépistage IDR/IGRA plus pertinent.',['Contacter le CLAT.']);
+  return result('urgent','BCG recommandé',`Enfant de ${ageStr(age)} avec facteur de risque.`,['Vérifier CI (immunodépression sévère).','IDR ou Quantiféron si > 3 mois.','BCG SSI® — injection intradermique bras gauche.','Réalisé en CLAT ou par le médecin.']);
+}
+
+// ══════════════════════════════════════════════════════════════
+//  PAR VACCIN — navigation
+// ══════════════════════════════════════════════════════════════
+
+let currentVaccine = null;
+
+function vaccineMatchesFilter(v, q) {
+  const norm = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+  const query = norm(q);
+  return norm(v.name).includes(query)
+    || norm(v.full).includes(query)
+    || (v.synonyms && norm(v.synonyms).includes(query));
+}
+
+function matchedBrand(v, q) {
+  if (!q || !v.synonyms) return null;
+  const norm = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+  const query = norm(q.trim());
+  const words = v.synonyms.split(' ');
+  // Trouver le mot correspondant le plus long
+  const match = words.find(w => norm(w).includes(query) || query.includes(norm(w)));
+  if (!match) return null;
+  // Ne montrer que si c'est différent du nom principal
+  if (norm(v.name).includes(query) || norm(v.full).includes(query)) return null;
+  return match.charAt(0).toUpperCase() + match.slice(1);
+}
+
+function renderVaccGrid(filter='') {
+  const list = filter
+    ? SINGLE_VACCINES.filter(v => vaccineMatchesFilter(v, filter))
+    : SINGLE_VACCINES;
+  document.getElementById('vaccGrid').innerHTML = list.length
+    ? list.map(v => {
+        const brand = filter ? matchedBrand(v, filter) : null;
+        return `<div class="vacc-card" onclick="selectVaccine('${v.id}')">
+          <div class="vacc-icon">${v.icon}</div>
+          <div class="vacc-name">${v.name}</div>
+          <div class="vacc-sub">${v.full}</div>
+          ${brand ? `<div class="vacc-brand">= ${brand}</div>` : ''}
+        </div>`;
+      }).join('')
+    : `<p style="color:var(--gris);font-size:13px;padding:8px 0;">Aucun résultat — essayez un autre nom.</p>`;
+}
+
+function filterVaccines(val) { renderVaccGrid(val); }
+
+function selectVaccine(id) {
+  currentVaccine = SINGLE_VACCINES.find(v => v.id===id);
+  if (!currentVaccine) return;
+  document.getElementById('step-choose').classList.add('hidden');
+  document.getElementById('step-form').classList.remove('hidden');
+  document.getElementById('formCard').innerHTML = currentVaccine.form();
+  document.getElementById('single-result').classList.add('hidden');
+}
+
+function backToChoose() {
+  document.getElementById('step-form').classList.add('hidden');
+  document.getElementById('step-choose').classList.remove('hidden');
+  document.getElementById('vaccSearch').value = '';
+  renderVaccGrid();
+  currentVaccine = null;
+}
+
+const TYPE_LABELS = { urgent:'🚨 Action requise', warn:'⚡ À planifier', ok:'✓ À jour', info:'ℹ️ Information' };
+
+function calculateSingle() {
+  if (!currentVaccine) return;
+  const r = currentVaccine.calc();
+  const resultEl = document.getElementById('single-result');
+  if (!r) {
+    resultEl.innerHTML = `<div class="card"><p style="color:var(--gris);font-size:13px;">Veuillez remplir les champs requis.</p></div>`;
+    resultEl.classList.remove('hidden'); return;
+  }
+  const items = (r.items||[]).filter(Boolean);
+  resultEl.innerHTML = `<div class="card"><div class="result-box ${r.type}">
+    <div class="result-badge ${r.type}">${TYPE_LABELS[r.type]}</div>
+    <div class="result-title">${r.title}</div>
+    ${r.detail?`<div class="result-detail">${r.detail}</div>`:''}
+    ${r.next?`<div class="next-appt-single">→ ${r.next}</div>`:''}
+    ${items.length?`<div class="cat-block"><div class="cat-title">Conduite à tenir</div><ul>${items.map(i=>`<li>${i}</li>`).join('')}</ul></div>`:''}
+  </div></div>`;
+  resultEl.classList.remove('hidden');
+  resultEl.scrollIntoView({ behavior:'smooth', block:'start' });
+}
+
+function resetSingle() {
+  if (!currentVaccine) return;
+  document.getElementById('formCard').innerHTML = currentVaccine.form();
+  document.getElementById('single-result').classList.add('hidden');
+}
+
+// ══════════════════════════════════════════════════════════════
+//  TABS
+// ══════════════════════════════════════════════════════════════
+
+function switchTab(tab) {
+  document.getElementById('tab-single').classList.toggle('hidden', tab!=='single');
+  document.getElementById('tab-global').classList.toggle('hidden', tab!=='global');
+  document.querySelectorAll('.tab').forEach((el,i) => el.classList.toggle('active', (i===0)===(tab==='single')));
+}
+
+renderVaccGrid();
+</script>
+</body>
+</html>
